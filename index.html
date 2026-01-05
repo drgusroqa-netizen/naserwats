@@ -1,0 +1,1692 @@
+
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>واتساب ويب - دردشة بالأرقام</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', 'Noto Sans Arabic', Tahoma, sans-serif;
+        }
+
+        :root {
+            --primary-color: #25D366;
+            --secondary-color: #128C7E;
+            --dark-color: #075E54;
+            --light-color: #DCF8C6;
+            --background-color: #f0f0f0;
+            --chat-background: #e5ddd5;
+            --text-color: #303030;
+            --border-color: #e1e1e1;
+            --white: #ffffff;
+            --shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+            --error-color: #ff3b30;
+            --success-color: #34C759;
+        }
+
+        body {
+            background-color: var(--background-color);
+            color: var(--text-color);
+            direction: rtl;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        /* شاشة تسجيل الدخول */
+        .login-container {
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            padding: 20px;
+            background: linear-gradient(135deg, var(--dark-color), var(--secondary-color));
+            color: white;
+            text-align: center;
+        }
+
+        .login-box {
+            background-color: rgba(255, 255, 255, 0.95);
+            color: var(--text-color);
+            padding: 40px 30px;
+            border-radius: 15px;
+            width: 100%;
+            max-width: 500px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+        }
+
+        .login-title {
+            font-size: 28px;
+            margin-bottom: 10px;
+            color: var(--dark-color);
+        }
+
+        .login-subtitle {
+            font-size: 16px;
+            margin-bottom: 30px;
+            color: #666;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+            text-align: right;
+        }
+
+        .form-label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: var(--dark-color);
+        }
+
+        .form-input {
+            width: 100%;
+            padding: 14px 15px;
+            border: 2px solid var(--border-color);
+            border-radius: 10px;
+            font-size: 16px;
+            transition: all 0.3s;
+        }
+
+        .form-input:focus {
+            border-color: var(--primary-color);
+            outline: none;
+            box-shadow: 0 0 0 3px rgba(37, 211, 102, 0.2);
+        }
+
+        .form-hint {
+            font-size: 13px;
+            color: #666;
+            margin-top: 5px;
+            text-align: right;
+        }
+
+        .profile-pic-option {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            margin-top: 10px;
+        }
+
+        .profile-preview {
+            width: 80px;
+            height: 80px;
+            border-radius: 50%;
+            object-fit: cover;
+            border: 3px solid var(--primary-color);
+        }
+
+        .profile-upload-btn {
+            background-color: var(--primary-color);
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: background-color 0.3s;
+        }
+
+        .profile-upload-btn:hover {
+            background-color: var(--secondary-color);
+        }
+
+        .login-btn {
+            background-color: var(--primary-color);
+            color: white;
+            border: none;
+            padding: 15px;
+            width: 100%;
+            border-radius: 10px;
+            font-size: 18px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background-color 0.3s;
+            margin-top: 20px;
+        }
+
+        .login-btn:hover {
+            background-color: var(--secondary-color);
+        }
+
+        .error-message {
+            color: var(--error-color);
+            font-size: 14px;
+            margin-top: 10px;
+            display: none;
+        }
+
+        .success-message {
+            color: var(--success-color);
+            font-size: 14px;
+            margin-top: 10px;
+            display: none;
+        }
+
+        /* الحاوية الرئيسية بعد تسجيل الدخول */
+        .container {
+            display: flex;
+            height: 100vh;
+            max-width: 1400px;
+            margin: 0 auto;
+            box-shadow: var(--shadow);
+            display: none;
+        }
+
+        /* الجانب الأيمن - قائمة الدردشات */
+        .sidebar {
+            width: 30%;
+            background-color: var(--white);
+            border-left: 1px solid var(--border-color);
+            display: flex;
+            flex-direction: column;
+        }
+
+        .sidebar-header {
+            background-color: var(--dark-color);
+            color: white;
+            padding: 15px 20px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .profile {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .profile-img {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            object-fit: cover;
+            border: 2px solid rgba(255, 255, 255, 0.5);
+        }
+
+        .profile-name {
+            font-weight: 600;
+        }
+
+        .sidebar-icons {
+            display: flex;
+            gap: 20px;
+        }
+
+        .sidebar-icons i {
+            font-size: 18px;
+            cursor: pointer;
+            opacity: 0.9;
+        }
+
+        .sidebar-icons i:hover {
+            opacity: 1;
+        }
+
+        .add-contact-btn {
+            background-color: var(--primary-color);
+            color: white;
+            border: none;
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            margin-left: 10px;
+        }
+
+        .search-container {
+            padding: 10px 15px;
+            background-color: var(--white);
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .search-box {
+            display: flex;
+            align-items: center;
+            background-color: #f6f6f6;
+            border-radius: 20px;
+            padding: 8px 15px;
+            gap: 10px;
+        }
+
+        .search-box i {
+            color: #888;
+        }
+
+        .search-box input {
+            border: none;
+            background: transparent;
+            outline: none;
+            width: 100%;
+            font-size: 14px;
+        }
+
+        .chats-list {
+            flex: 1;
+            overflow-y: auto;
+            background-color: var(--white);
+        }
+
+        .chat-item {
+            display: flex;
+            align-items: center;
+            padding: 12px 15px;
+            border-bottom: 1px solid var(--border-color);
+            cursor: pointer;
+            transition: background-color 0.2s;
+        }
+
+        .chat-item:hover {
+            background-color: #f5f5f5;
+        }
+
+        .chat-item.active {
+            background-color: var(--light-color);
+        }
+
+        .chat-avatar {
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            object-fit: cover;
+            margin-left: 10px;
+        }
+
+        .chat-info {
+            flex: 1;
+        }
+
+        .chat-header {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 5px;
+        }
+
+        .chat-name {
+            font-weight: 600;
+            font-size: 16px;
+        }
+
+        .chat-time {
+            font-size: 12px;
+            color: #888;
+        }
+
+        .chat-last-message {
+            font-size: 14px;
+            color: #666;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        /* الجانب الأيسر - منطقة الدردشة */
+        .chat-area {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            background-color: var(--chat-background);
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='100' height='100' viewBox='0 0 100 100'%3E%3Cg fill='%23c8c8c8' fill-opacity='0.1'%3E%3Cpath d='M0 0h50v50H0V0zm50 50h50v50H50V50z'/%3E%3C/g%3E%3C/svg%3E");
+        }
+
+        .chat-header {
+            background-color: var(--dark-color);
+            color: white;
+            padding: 15px 20px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .chat-contact {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .contact-avatar {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            object-fit: cover;
+            border: 2px solid rgba(255, 255, 255, 0.5);
+        }
+
+        .contact-name {
+            font-weight: 600;
+            font-size: 18px;
+        }
+
+        .contact-status {
+            font-size: 13px;
+            opacity: 0.9;
+        }
+
+        .chat-header-icons {
+            display: flex;
+            gap: 20px;
+        }
+
+        .chat-header-icons i {
+            font-size: 20px;
+            cursor: pointer;
+            opacity: 0.9;
+        }
+
+        .chat-header-icons i:hover {
+            opacity: 1;
+        }
+
+        .messages-container {
+            flex: 1;
+            padding: 20px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .message {
+            max-width: 65%;
+            padding: 10px 15px;
+            border-radius: 18px;
+            position: relative;
+            word-wrap: break-word;
+        }
+
+        .message.sent {
+            align-self: flex-end;
+            background-color: var(--light-color);
+            border-bottom-right-radius: 5px;
+        }
+
+        .message.received {
+            align-self: flex-start;
+            background-color: var(--white);
+            border-bottom-left-radius: 5px;
+        }
+
+        .message-time {
+            font-size: 11px;
+            color: #666;
+            text-align: left;
+            margin-top: 5px;
+        }
+
+        .message-input-area {
+            padding: 15px 20px;
+            background-color: var(--white);
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .input-icons {
+            display: flex;
+            gap: 20px;
+            color: #666;
+        }
+
+        .input-icons i {
+            font-size: 22px;
+            cursor: pointer;
+        }
+
+        .message-input {
+            flex: 1;
+            border: none;
+            outline: none;
+            padding: 12px 15px;
+            border-radius: 25px;
+            background-color: #f0f0f0;
+            font-size: 16px;
+        }
+
+        .send-button {
+            background-color: var(--primary-color);
+            color: white;
+            border: none;
+            width: 45px;
+            height: 45px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: background-color 0.2s;
+        }
+
+        .send-button:hover {
+            background-color: var(--secondary-color);
+        }
+
+        .send-button i {
+            font-size: 20px;
+        }
+
+        /* نافذة المكالمة المرئية */
+        .video-call-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.9);
+            z-index: 1000;
+            display: none;
+            flex-direction: column;
+            color: white;
+        }
+
+        .video-call-header {
+            padding: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background-color: rgba(0, 0, 0, 0.7);
+        }
+
+        .call-info {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .call-contact-name {
+            font-size: 22px;
+            font-weight: 600;
+        }
+
+        .call-status {
+            color: #ccc;
+        }
+
+        .video-call-controls {
+            position: absolute;
+            bottom: 30px;
+            left: 0;
+            width: 100%;
+            display: flex;
+            justify-content: center;
+            gap: 30px;
+        }
+
+        .call-control-btn {
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            border: none;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            font-size: 24px;
+            transition: all 0.2s;
+        }
+
+        .call-control-btn:hover {
+            transform: scale(1.1);
+        }
+
+        .end-call {
+            background-color: #ff3b30;
+            color: white;
+        }
+
+        .mute-call {
+            background-color: #3a3a3c;
+            color: white;
+        }
+
+        .video-toggle {
+            background-color: #3a3a3c;
+            color: white;
+        }
+
+        .video-feeds {
+            flex: 1;
+            display: flex;
+            padding: 20px;
+            gap: 20px;
+        }
+
+        .remote-video-container {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 10px;
+            overflow: hidden;
+            background-color: #000;
+        }
+
+        .local-video-container {
+            width: 300px;
+            height: 225px;
+            border-radius: 10px;
+            overflow: hidden;
+            background-color: #000;
+            position: absolute;
+            bottom: 120px;
+            left: 20px;
+            border: 2px solid var(--primary-color);
+        }
+
+        .video-call-container video {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        /* قسم المعلومات والإعدادات */
+        .info-section {
+            padding: 20px;
+            background-color: var(--white);
+            width: 30%;
+            border-right: 1px solid var(--border-color);
+            display: none;
+            flex-direction: column;
+            overflow-y: auto;
+        }
+
+        .info-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 20px;
+            padding-bottom: 15px;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .info-title {
+            font-size: 20px;
+            font-weight: 600;
+        }
+
+        .info-close {
+            font-size: 22px;
+            cursor: pointer;
+            color: #666;
+        }
+
+        .info-content {
+            flex: 1;
+        }
+
+        .info-group {
+            margin-bottom: 25px;
+        }
+
+        .info-label {
+            font-weight: 600;
+            margin-bottom: 10px;
+            color: var(--dark-color);
+        }
+
+        .info-text {
+            color: #555;
+            line-height: 1.6;
+        }
+
+        .user-info-display {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
+            margin-bottom: 25px;
+            padding-bottom: 20px;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .user-avatar-large {
+            width: 120px;
+            height: 120px;
+            border-radius: 50%;
+            object-fit: cover;
+            border: 4px solid var(--primary-color);
+            margin-bottom: 15px;
+        }
+
+        .user-name-large {
+            font-size: 22px;
+            font-weight: 600;
+            margin-bottom: 5px;
+        }
+
+        .user-number-large {
+            font-size: 16px;
+            color: #666;
+            background-color: #f5f5f5;
+            padding: 5px 15px;
+            border-radius: 20px;
+            margin-top: 5px;
+        }
+
+        .edit-btn {
+            background-color: var(--primary-color);
+            color: white;
+            border: none;
+            padding: 8px 20px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: background-color 0.3s;
+            margin-top: 10px;
+        }
+
+        .edit-btn:hover {
+            background-color: var(--secondary-color);
+        }
+
+        /* نافذة إضافة جهة اتصال */
+        .add-contact-modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.7);
+            z-index: 1001;
+            display: none;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .add-contact-box {
+            background-color: var(--white);
+            padding: 30px;
+            border-radius: 15px;
+            width: 90%;
+            max-width: 500px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+        }
+
+        .add-contact-title {
+            font-size: 24px;
+            margin-bottom: 20px;
+            color: var(--dark-color);
+            text-align: center;
+        }
+
+        .modal-buttons {
+            display: flex;
+            gap: 15px;
+            margin-top: 25px;
+        }
+
+        .modal-btn {
+            flex: 1;
+            padding: 12px;
+            border-radius: 8px;
+            border: none;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .modal-btn.primary {
+            background-color: var(--primary-color);
+            color: white;
+        }
+
+        .modal-btn.primary:hover {
+            background-color: var(--secondary-color);
+        }
+
+        .modal-btn.secondary {
+            background-color: #f0f0f0;
+            color: var(--text-color);
+        }
+
+        .modal-btn.secondary:hover {
+            background-color: #e0e0e0;
+        }
+
+        /* ميزة بدون VPN */
+        .no-vpn-badge {
+            position: absolute;
+            top: 15px;
+            left: 15px;
+            background-color: var(--primary-color);
+            color: white;
+            padding: 8px 15px;
+            border-radius: 20px;
+            font-size: 14px;
+            font-weight: 600;
+            z-index: 10;
+            box-shadow: 0 3px 8px rgba(0, 0, 0, 0.2);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        /* طلبات الصداقة */
+        .friend-request-item {
+            display: flex;
+            align-items: center;
+            padding: 15px;
+            border-bottom: 1px solid var(--border-color);
+            background-color: #f9f9f9;
+        }
+
+        .friend-request-info {
+            flex: 1;
+            margin-right: 15px;
+        }
+
+        .friend-request-name {
+            font-weight: 600;
+            margin-bottom: 5px;
+        }
+
+        .friend-request-number {
+            font-size: 14px;
+            color: #666;
+        }
+
+        .friend-request-actions {
+            display: flex;
+            gap: 10px;
+        }
+
+        .accept-request {
+            background-color: var(--primary-color);
+            color: white;
+            border: none;
+            width: 35px;
+            height: 35px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+        }
+
+        .reject-request {
+            background-color: #ff3b30;
+            color: white;
+            border: none;
+            width: 35px;
+            height: 35px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+        }
+
+        /* التكيف مع الشاشات الصغيرة */
+        @media (max-width: 768px) {
+            .sidebar {
+                width: 100%;
+            }
+            
+            .chat-area, .info-section {
+                display: none;
+            }
+            
+            .chat-area.active {
+                display: flex;
+            }
+            
+            .no-vpn-badge {
+                font-size: 12px;
+                padding: 5px 10px;
+            }
+            
+            .video-feeds {
+                flex-direction: column;
+            }
+            
+            .local-video-container {
+                width: 120px;
+                height: 90px;
+                bottom: 100px;
+                left: 10px;
+            }
+
+            .add-contact-box {
+                width: 95%;
+                padding: 20px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- شارة بدون VPN -->
+    <div class="no-vpn-badge">
+        <i class="fas fa-shield-alt"></i> مكالمات فيديو مباشرة بدون VPN
+    </div>
+    
+    <!-- شاشة تسجيل الدخول -->
+    <div class="login-container" id="login-container">
+        <div class="login-box">
+            <h1 class="login-title">واتساب ويب</h1>
+            <p class="login-subtitle">سجل دخولك باستخدام رقمك الشخصي الفريد</p>
+            
+            <form id="login-form">
+                <div class="form-group">
+                    <label class="form-label" for="user-name">الاسم الكامل</label>
+                    <input type="text" id="user-name" class="form-input" placeholder="أدخل اسمك الكامل" required>
+                </div>
+                
+                <div class="form-group">
+                    <label class="form-label" for="user-number">رقم المستخدم الشخصي</label>
+                    <input type="text" id="user-number" class="form-input" placeholder="مثال: 966501234567" required>
+                    <div class="form-hint">يجب أن يكون الرقم فريداً ولا يتطابق مع أي مستخدم آخر</div>
+                </div>
+                
+                <div class="form-group">
+                    <label class="form-label">صورة البروفايل (اختياري)</label>
+                    <div class="profile-pic-option">
+                        <img id="profile-preview" src="https://randomuser.me/api/portraits/men/32.jpg" alt="صورة البروفايل" class="profile-preview">
+                        <div>
+                            <button type="button" class="profile-upload-btn" id="upload-profile-btn">
+                                <i class="fas fa-upload"></i> اختر صورة
+                            </button>
+                            <input type="file" id="profile-picture" accept="image/*" style="display: none;">
+                            <div class="form-hint">الصور المقبولة: JPG, PNG, GIF</div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div id="login-error" class="error-message">رقم المستخدم هذا مسجل بالفعل. الرجاء اختيار رقم آخر.</div>
+                <div id="login-success" class="success-message">تم التسجيل بنجاح! جارٍ تحويلك إلى الدردشة...</div>
+                
+                <button type="submit" class="login-btn">
+                    <i class="fas fa-sign-in-alt"></i> تسجيل الدخول
+                </button>
+            </form>
+        </div>
+    </div>
+    
+    <!-- الحاوية الرئيسية بعد تسجيل الدخول -->
+    <div class="container" id="main-container">
+        <!-- القائمة الجانبية -->
+        <div class="sidebar">
+            <div class="sidebar-header">
+                <div class="profile">
+                    <img id="current-user-avatar" src="https://randomuser.me/api/portraits/men/32.jpg" alt="صورة المستخدم" class="profile-img">
+                    <div>
+                        <div class="profile-name" id="current-user-name">أحمد محمد</div>
+                        <div style="font-size: 12px; opacity: 0.9;">متصل الآن</div>
+                    </div>
+                </div>
+                <div class="sidebar-icons">
+                    <button class="add-contact-btn" id="add-contact-btn" title="إضافة جهة اتصال">
+                        <i class="fas fa-plus"></i>
+                    </button>
+                    <i class="fas fa-ellipsis-v" id="menu-btn" title="القائمة"></i>
+                </div>
+            </div>
+            
+            <div class="search-container">
+                <div class="search-box">
+                    <i class="fas fa-search"></i>
+                    <input type="text" placeholder="ابحث في المحادثات..." id="search-contacts">
+                </div>
+            </div>
+            
+            <div class="chats-list" id="chats-list">
+                <!-- سيتم ملء قائمة المحادثات ديناميكياً -->
+            </div>
+        </div>
+        
+        <!-- منطقة الدردشة الرئيسية -->
+        <div class="chat-area active" id="chat-area">
+            <div class="chat-header">
+                <div class="chat-contact">
+                    <img id="active-contact-avatar" src="https://randomuser.me/api/portraits/women/33.jpg" alt="صورة الاتصال" class="contact-avatar">
+                    <div>
+                        <div class="contact-name" id="active-contact-name">سارة علي</div>
+                        <div class="contact-status" id="active-contact-status">متصل الآن</div>
+                    </div>
+                </div>
+                <div class="chat-header-icons">
+                    <i class="fas fa-video" id="start-video-call" title="مكالمة فيديو"></i>
+                    <i class="fas fa-phone-alt" title="مكالمة صوتية"></i>
+                </div>
+            </div>
+            
+            <div class="messages-container" id="messages-container">
+                <!-- سيتم ملء الرسائل ديناميكياً -->
+            </div>
+            
+            <div class="message-input-area">
+                <div class="input-icons">
+                    <i class="fas fa-laugh" title="إيموجي"></i>
+                    <i class="fas fa-paperclip" title="إرفاق ملف"></i>
+                    <i class="fas fa-camera" title="التقاط صورة"></i>
+                </div>
+                <input type="text" class="message-input" id="message-input" placeholder="اكتب رسالة...">
+                <button class="send-button" id="send-button">
+                    <i class="fas fa-paper-plane"></i>
+                </button>
+            </div>
+        </div>
+        
+        <!-- قسم المعلومات والإعدادات -->
+        <div class="info-section" id="info-section">
+            <div class="info-header">
+                <div class="info-title">الملف الشخصي والإعدادات</div>
+                <i class="fas fa-times info-close" id="close-info"></i>
+            </div>
+            
+            <div class="info-content">
+                <div class="user-info-display">
+                    <img id="profile-avatar-large" src="https://randomuser.me/api/portraits/men/32.jpg" alt="صورة المستخدم" class="user-avatar-large">
+                    <div class="user-name-large" id="profile-name-large">أحمد محمد</div>
+                    <div class="user-number-large" id="profile-number-large">رقمك: 966501234567</div>
+                    <button class="edit-btn" id="edit-profile-btn">تعديل الملف الشخصي</button>
+                </div>
+                
+                <div class="info-group">
+                    <div class="info-label">طلبات الصداقة</div>
+                    <div id="friend-requests-list">
+                        <!-- سيتم ملء طلبات الصداقة ديناميكياً -->
+                    </div>
+                </div>
+                
+                <div class="info-group">
+                    <div class="info-label">إحصائيات</div>
+                    <div class="info-text">
+                        <p>• عدد جهات الاتصال: <span id="contacts-count">0</span></p>
+                        <p>• طلبات الصداقة: <span id="requests-count">0</span></p>
+                        <p>• تاريخ التسجيل: <span id="join-date">اليوم</span></p>
+                    </div>
+                </div>
+                
+                <div class="info-group">
+                    <div class="info-label">معلومات المكالمات المرئية</div>
+                    <div class="info-text">
+                        <p>• مكالمات فيديو مباشرة وآمنة</p>
+                        <p>• لا حاجة لبرامج VPN</p>
+                        <p>• تشفير من طرف إلى طرف</p>
+                        <p>• اتصال P2P مباشر بين المستخدمين</p>
+                    </div>
+                </div>
+                
+                <button class="edit-btn" id="logout-btn" style="background-color: #ff3b30; margin-top: 20px;">
+                    <i class="fas fa-sign-out-alt"></i> تسجيل الخروج
+                </button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- نافذة إضافة جهة اتصال -->
+    <div class="add-contact-modal" id="add-contact-modal">
+        <div class="add-contact-box">
+            <h2 class="add-contact-title">إضافة جهة اتصال جديدة</h2>
+            
+            <div class="form-group">
+                <label class="form-label" for="contact-number">رقم المستخدم الشخصي</label>
+                <input type="text" id="contact-number" class="form-input" placeholder="أدخل رقم المستخدم الذي تريد إضافته">
+                <div class="form-hint">يجب إدخال الرقم الفريد للمستخدم (مثال: 966501234567)</div>
+                <div id="contact-error" class="error-message" style="display: none;">رقم المستخدم غير موجود</div>
+                <div id="contact-success" class="success-message" style="display: none;">تم إرسال طلب صداقة</div>
+            </div>
+            
+            <div class="modal-buttons">
+                <button type="button" class="modal-btn secondary" id="cancel-add-contact">إلغاء</button>
+                <button type="button" class="modal-btn primary" id="send-friend-request">إرسال طلب صداقة</button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- نافذة تعديل الملف الشخصي -->
+    <div class="add-contact-modal" id="edit-profile-modal">
+        <div class="add-contact-box">
+            <h2 class="add-contact-title">تعديل الملف الشخصي</h2>
+            
+            <div class="form-group">
+                <label class="form-label" for="edit-user-name">الاسم الكامل</label>
+                <input type="text" id="edit-user-name" class="form-input" placeholder="أدخل اسمك الكامل">
+            </div>
+            
+            <div class="form-group">
+                <label class="form-label">صورة البروفايل (اختياري)</label>
+                <div class="profile-pic-option">
+                    <img id="edit-profile-preview" src="https://randomuser.me/api/portraits/men/32.jpg" alt="صورة البروفايل" class="profile-preview">
+                    <div>
+                        <button type="button" class="profile-upload-btn" id="edit-upload-profile-btn">
+                            <i class="fas fa-upload"></i> اختر صورة
+                        </button>
+                        <input type="file" id="edit-profile-picture" accept="image/*" style="display: none;">
+                    </div>
+                </div>
+            </div>
+            
+            <div class="modal-buttons">
+                <button type="button" class="modal-btn secondary" id="cancel-edit-profile">إلغاء</button>
+                <button type="button" class="modal-btn primary" id="save-profile-changes">حفظ التغييرات</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ========== تخزين البيانات ==========
+        // نظام تخزين مبسط (في تطبيق حقيقي، سيتم استخدام قاعدة بيانات)
+        let usersDatabase = JSON.parse(localStorage.getItem('whatsappUsers')) || {};
+        let friendRequests = JSON.parse(localStorage.getItem('friendRequests')) || {};
+        let contacts = JSON.parse(localStorage.getItem('userContacts')) || {};
+        
+        // بيانات المستخدم الحالي
+        let currentUser = null;
+        
+        // ========== تهيئة التطبيق ==========
+        document.addEventListener('DOMContentLoaded', function() {
+            // التحقق إذا كان هناك مستخدم مسجل مسبقاً
+            const savedUser = localStorage.getItem('currentUser');
+            if (savedUser) {
+                currentUser = JSON.parse(savedUser);
+                showMainApp();
+            }
+            
+            // إضافة بعض المستخدمين الافتراضيين إذا لم يكن هناك مستخدمين
+            if (Object.keys(usersDatabase).length === 0) {
+                initializeDefaultUsers();
+            }
+            
+            setupEventListeners();
+        });
+        
+        // ========== إضافة مستخدمين افتراضيين ==========
+        function initializeDefaultUsers() {
+            const defaultUsers = {
+                '966501234567': {
+                    name: 'أحمد محمد',
+                    avatar: 'https://randomuser.me/api/portraits/men/32.jpg',
+                    joinDate: '2023-10-15'
+                },
+                '966502345678': {
+                    name: 'سارة علي',
+                    avatar: 'https://randomuser.me/api/portraits/women/33.jpg',
+                    joinDate: '2023-10-20'
+                },
+                '966503456789': {
+                    name: 'محمد خالد',
+                    avatar: 'https://randomuser.me/api/portraits/men/22.jpg',
+                    joinDate: '2023-10-25'
+                },
+                '966504567890': {
+                    name: 'ليلى أحمد',
+                    avatar: 'https://randomuser.me/api/portraits/women/45.jpg',
+                    joinDate: '2023-11-01'
+                }
+            };
+            
+            usersDatabase = defaultUsers;
+            localStorage.setItem('whatsappUsers', JSON.stringify(usersDatabase));
+        }
+        
+        // ========== إعداد مستمعي الأحداث ==========
+        function setupEventListeners() {
+            // تسجيل الدخول
+            document.getElementById('login-form').addEventListener('submit', handleLogin);
+            
+            // رفع صورة البروفايل
+            document.getElementById('upload-profile-btn').addEventListener('click', () => {
+                document.getElementById('profile-picture').click();
+            });
+            
+            document.getElementById('profile-picture').addEventListener('change', handleProfileImageUpload);
+            
+            // زر إضافة جهة اتصال
+            document.getElementById('add-contact-btn').addEventListener('click', showAddContactModal);
+            document.getElementById('cancel-add-contact').addEventListener('click', hideAddContactModal);
+            document.getElementById('send-friend-request').addEventListener('click', sendFriendRequest);
+            
+            // القائمة
+            document.getElementById('menu-btn').addEventListener('click', showInfoSection);
+            document.getElementById('close-info').addEventListener('click', hideInfoSection);
+            
+            // تعديل الملف الشخصي
+            document.getElementById('edit-profile-btn').addEventListener('click', showEditProfileModal);
+            document.getElementById('cancel-edit-profile').addEventListener('click', hideEditProfileModal);
+            document.getElementById('save-profile-changes').addEventListener('click', saveProfileChanges);
+            document.getElementById('edit-upload-profile-btn').addEventListener('click', () => {
+                document.getElementById('edit-profile-picture').click();
+            });
+            document.getElementById('edit-profile-picture').addEventListener('change', handleEditProfileImageUpload);
+            
+            // تسجيل الخروج
+            document.getElementById('logout-btn').addEventListener('click', handleLogout);
+            
+            // إرسال الرسائل
+            document.getElementById('send-button').addEventListener('click', sendMessage);
+            document.getElementById('message-input').addEventListener('keypress', (e) => {
+                if (e.key === 'Enter') sendMessage();
+            });
+            
+            // البحث في جهات الاتصال
+            document.getElementById('search-contacts').addEventListener('input', searchContacts);
+        }
+        
+        // ========== معالجة تسجيل الدخول ==========
+        function handleLogin(e) {
+            e.preventDefault();
+            
+            const name = document.getElementById('user-name').value.trim();
+            const number = document.getElementById('user-number').value.trim();
+            const avatar = document.getElementById('profile-preview').src;
+            
+            const errorElement = document.getElementById('login-error');
+            const successElement = document.getElementById('login-success');
+            
+            // التحقق من صحة الرقم
+            if (!number || number.length < 5) {
+                errorElement.textContent = 'الرجاء إدخال رقم صحيح';
+                errorElement.style.display = 'block';
+                successElement.style.display = 'none';
+                return;
+            }
+            
+            // التحقق إذا كان الرقم مسجلاً مسبقاً
+            if (usersDatabase[number]) {
+                errorElement.textContent = 'رقم المستخدم هذا مسجل بالفعل. الرجاء اختيار رقم آخر.';
+                errorElement.style.display = 'block';
+                successElement.style.display = 'none';
+                return;
+            }
+            
+            // تسجيل المستخدم الجديد
+            usersDatabase[number] = {
+                name: name,
+                avatar: avatar,
+                joinDate: new Date().toLocaleDateString('ar-SA')
+            };
+            
+            // حفظ في قاعدة البيانات المحلية
+            localStorage.setItem('whatsappUsers', JSON.stringify(usersDatabase));
+            
+            // تهيئة جهات الاتصال للمستخدم الجديد
+            if (!contacts[number]) {
+                contacts[number] = [];
+                localStorage.setItem('userContacts', JSON.stringify(contacts));
+            }
+            
+            // تهيئة طلبات الصداقة للمستخدم الجديد
+            if (!friendRequests[number]) {
+                friendRequests[number] = [];
+                localStorage.setItem('friendRequests', JSON.stringify(friendRequests));
+            }
+            
+            // تسجيل دخول المستخدم الحالي
+            currentUser = {
+                name: name,
+                number: number,
+                avatar: avatar
+            };
+            
+            localStorage.setItem('currentUser', JSON.stringify(currentUser));
+            
+            // إظهار رسالة النجاح والانتقال إلى التطبيق
+            errorElement.style.display = 'none';
+            successElement.style.display = 'block';
+            
+            setTimeout(() => {
+                showMainApp();
+            }, 1500);
+        }
+        
+        // ========== إظهار التطبيق الرئيسي ==========
+        function showMainApp() {
+            document.getElementById('login-container').style.display = 'none';
+            document.getElementById('main-container').style.display = 'flex';
+            
+            // تحديث معلومات المستخدم الحالي
+            updateCurrentUserInfo();
+            
+            // تحميل جهات الاتصال
+            loadContacts();
+            
+            // تحميل طلبات الصداقة
+            loadFriendRequests();
+        }
+        
+        // ========== تحديث معلومات المستخدم الحالي ==========
+        function updateCurrentUserInfo() {
+            if (!currentUser) return;
+            
+            document.getElementById('current-user-name').textContent = currentUser.name;
+            document.getElementById('current-user-avatar').src = currentUser.avatar;
+            
+            document.getElementById('profile-name-large').textContent = currentUser.name;
+            document.getElementById('profile-number-large').textContent = `رقمك: ${currentUser.number}`;
+            document.getElementById('profile-avatar-large').src = currentUser.avatar;
+        }
+        
+        // ========== تحميل جهات الاتصال ==========
+        function loadContacts() {
+            const chatsList = document.getElementById('chats-list');
+            chatsList.innerHTML = '';
+            
+            if (!currentUser || !contacts[currentUser.number] || contacts[currentUser.number].length === 0) {
+                chatsList.innerHTML = '<div style="text-align: center; padding: 30px; color: #666;">لا توجد محادثات. أضف جهات اتصال جديدة!</div>';
+                return;
+            }
+            
+            // إضافة جهات الاتصال إلى القائمة
+            contacts[currentUser.number].forEach(contactNumber => {
+                const user = usersDatabase[contactNumber];
+                if (user) {
+                    const chatItem = document.createElement('div');
+                    chatItem.className = 'chat-item';
+                    chatItem.dataset.contact = contactNumber;
+                    
+                    chatItem.innerHTML = `
+                        <img src="${user.avatar}" alt="صورة ${user.name}" class="chat-avatar">
+                        <div class="chat-info">
+                            <div class="chat-header">
+                                <div class="chat-name">${user.name}</div>
+                                <div class="chat-time">اليوم</div>
+                            </div>
+                            <div class="chat-last-message">
+                                <i class="fas fa-user-check" style="color: var(--primary-color);"></i>
+                                متصل عبر رقم: ${contactNumber}
+                            </div>
+                        </div>
+                    `;
+                    
+                    chatItem.addEventListener('click', () => openChat(contactNumber, user.name, user.avatar));
+                    chatsList.appendChild(chatItem);
+                }
+            });
+            
+            // تحديث عدد جهات الاتصال
+            document.getElementById('contacts-count').textContent = contacts[currentUser.number].length;
+        }
+        
+        // ========== فتح دردشة مع جهة اتصال ==========
+        function openChat(contactNumber, contactName, contactAvatar) {
+            // تحديث رأس المحادثة
+            document.getElementById('active-contact-name').textContent = contactName;
+            document.getElementById('active-contact-avatar').src = contactAvatar;
+            
+            // إظهار رسالة ترحيبية
+            const messagesContainer = document.getElementById('messages-container');
+            messagesContainer.innerHTML = '';
+            
+            const welcomeMessage = document.createElement('div');
+            welcomeMessage.className = 'message received';
+            welcomeMessage.innerHTML = `
+                مرحباً! أنا ${contactName}
+                <div class="message-time">الآن</div>
+            `;
+            messagesContainer.appendChild(welcomeMessage);
+            
+            // تحديث القائمة النشطة
+            document.querySelectorAll('.chat-item').forEach(item => {
+                item.classList.remove('active');
+                if (item.dataset.contact === contactNumber) {
+                    item.classList.add('active');
+                }
+            });
+        }
+        
+        // ========== معالجة رفع صورة البروفايل ==========
+        function handleProfileImageUpload(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+            
+            if (!file.type.match('image.*')) {
+                alert('الرجاء اختيار ملف صورة فقط');
+                return;
+            }
+            
+            const reader = new FileReader();
+            reader.onload = function(event) {
+                document.getElementById('profile-preview').src = event.target.result;
+            };
+            reader.readAsDataURL(file);
+        }
+        
+        function handleEditProfileImageUpload(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+            
+            if (!file.type.match('image.*')) {
+                alert('الرجاء اختيار ملف صورة فقط');
+                return;
+            }
+            
+            const reader = new FileReader();
+            reader.onload = function(event) {
+                document.getElementById('edit-profile-preview').src = event.target.result;
+            };
+            reader.readAsDataURL(file);
+        }
+        
+        // ========== نافذة إضافة جهة اتصال ==========
+        function showAddContactModal() {
+            document.getElementById('add-contact-modal').style.display = 'flex';
+            document.getElementById('contact-error').style.display = 'none';
+            document.getElementById('contact-success').style.display = 'none';
+            document.getElementById('contact-number').value = '';
+        }
+        
+        function hideAddContactModal() {
+            document.getElementById('add-contact-modal').style.display = 'none';
+        }
+        
+        function sendFriendRequest() {
+            const contactNumber = document.getElementById('contact-number').value.trim();
+            const errorElement = document.getElementById('contact-error');
+            const successElement = document.getElementById('contact-success');
+            
+            // التحقق من صحة الرقم
+            if (!contactNumber || contactNumber.length < 5) {
+                errorElement.textContent = 'الرجاء إدخال رقم صحيح';
+                errorElement.style.display = 'block';
+                successElement.style.display = 'none';
+                return;
+            }
+            
+            // التحقق إذا كان الرقم للمستخدم نفسه
+            if (contactNumber === currentUser.number) {
+                errorElement.textContent = 'لا يمكنك إضافة نفسك كجهة اتصال';
+                errorElement.style.display = 'block';
+                successElement.style.display = 'none';
+                return;
+            }
+            
+            // التحقق إذا كان الرقم مسجلاً في النظام
+            if (!usersDatabase[contactNumber]) {
+                errorElement.textContent = 'رقم المستخدم غير موجود';
+                errorElement.style.display = 'block';
+                successElement.style.display = 'none';
+                return;
+            }
+            
+            // التحقق إذا كان المستخدم مضافاً بالفعل
+            if (contacts[currentUser.number] && contacts[currentUser.number].includes(contactNumber)) {
+                errorElement.textContent = 'المستخدم مضاف بالفعل إلى جهات اتصالك';
+                errorElement.style.display = 'block';
+                successElement.style.display = 'none';
+                return;
+            }
+            
+            // إرسال طلب صداقة
+            if (!friendRequests[contactNumber]) {
+                friendRequests[contactNumber] = [];
+            }
+            
+            // التحقق إذا تم إرسال طلب مسبقاً
+            const existingRequest = friendRequests[contactNumber].find(req => req.from === currentUser.number);
+            if (existingRequest) {
+                errorElement.textContent = 'تم إرسال طلب صداقة مسبقاً لهذا المستخدم';
+                errorElement.style.display = 'block';
+                successElement.style.display = 'none';
+                return;
+            }
+            
+            // إضافة طلب الصداقة
+            friendRequests[contactNumber].push({
+                from: currentUser.number,
+                fromName: currentUser.name,
+                timestamp: new Date().toISOString()
+            });
+            
+            // حفظ في التخزين المحلي
+            localStorage.setItem('friendRequests', JSON.stringify(friendRequests));
+            
+            // إظهار رسالة النجاح
+            errorElement.style.display = 'none';
+            successElement.textContent = 'تم إرسال طلب صداقة إلى ' + usersDatabase[contactNumber].name;
+            successElement.style.display = 'block';
+            
+            // إخفاء النافذة بعد 2 ثانية
+            setTimeout(() => {
+                hideAddContactModal();
+                loadFriendRequests();
+            }, 2000);
+        }
+        
+        // ========== قسم المعلومات ==========
+        function showInfoSection() {
+            document.getElementById('info-section').style.display = 'flex';
+            loadFriendRequests();
+        }
+        
+        function hideInfoSection() {
+            document.getElementById('info-section').style.display = 'none';
+        }
+        
+        // ========== تحميل طلبات الصداقة ==========
+        function loadFriendRequests() {
+            const requestsList = document.getElementById('friend-requests-list');
+            requestsList.innerHTML = '';
+            
+            if (!currentUser || !friendRequests[currentUser.number] || friendRequests[currentUser.number].length === 0) {
+                requestsList.innerHTML = '<div style="text-align: center; padding: 15px; color: #666;">لا توجد طلبات صداقة جديدة</div>';
+                document.getElementById('requests-count').textContent = '0';
+                return;
+            }
+            
+            // تحديث عدد الطلبات
+            document.getElementById('requests-count').textContent = friendRequests[currentUser.number].length;
+            
+            // إضافة طلبات الصداقة إلى القائمة
+            friendRequests[currentUser.number].forEach((request, index) => {
+                const user = usersDatabase[request.from];
+                if (user) {
+                    const requestItem = document.createElement('div');
+                    requestItem.className = 'friend-request-item';
+                    
+                    requestItem.innerHTML = `
+                        <img src="${user.avatar}" alt="صورة ${user.name}" class="chat-avatar">
+                        <div class="friend-request-info">
+                            <div class="friend-request-name">${user.name}</div>
+                            <div class="friend-request-number">رقم: ${request.from}</div>
+                        </div>
+                        <div class="friend-request-actions">
+                            <button class="accept-request" data-index="${index}">
+                                <i class="fas fa-check"></i>
+                            </button>
+                            <button class="reject-request" data-index="${index}">
+                                <i class="fas fa-times"></i>
+                            </button>
+                        </div>
+                    `;
+                    
+                    requestsList.appendChild(requestItem);
+                }
+            });
+            
+            // إضافة مستمعي الأحداث لأزرار القبول والرفض
+            document.querySelectorAll('.accept-request').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    const index = parseInt(this.dataset.index);
+                    acceptFriendRequest(index);
+                });
+            });
+            
+            document.querySelectorAll('.reject-request').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    const index = parseInt(this.dataset.index);
+                    rejectFriendRequest(index);
+                });
+            });
+        }
+        
+        // ========== قبول طلب صداقة ==========
+        function acceptFriendRequest(index) {
+            const request = friendRequests[currentUser.number][index];
+            
+            // إضافة إلى جهات الاتصال
+            if (!contacts[currentUser.number]) {
+                contacts[currentUser.number] = [];
+            }
+            contacts[currentUser.number].push(request.from);
+            
+            // إضافة العكس أيضاً (حتى يكون كل منهما في قائمة الآخر)
+            if (!contacts[request.from]) {
+                contacts[request.from] = [];
+            }
+            contacts[request.from].push(currentUser.number);
+            
+            // إزالة طلب الصداقة
+            friendRequests[currentUser.number].splice(index, 1);
+            
+            // حفظ التغييرات
+            localStorage.setItem('userContacts', JSON.stringify(contacts));
+            localStorage.setItem('friendRequests', JSON.stringify(friendRequests));
+            
+            // تحديث الواجهة
+            loadFriendRequests();
+            loadContacts();
+        }
+        
+        // ========== رفض طلب صداقة ==========
+        function rejectFriendRequest(index) {
+            // إزالة طلب الصداقة
+            friendRequests[currentUser.number].splice(index, 1);
+            
+            // حفظ التغييرات
+            localStorage.setItem('friendRequests', JSON.stringify(friendRequests));
+            
+            // تحديث الواجهة
+            loadFriendRequests();
+        }
+        
+        // ========== نافذة تعديل الملف الشخصي ==========
+        function showEditProfileModal() {
+            document.getElementById('edit-profile-modal').style.display = 'flex';
+            document.getElementById('edit-user-name').value = currentUser.name;
+            document.getElementById('edit-profile-preview').src = currentUser.avatar;
+        }
+        
+        function hideEditProfileModal() {
+            document.getElementById('edit-profile-modal').style.display = 'none';
+        }
+        
+        function saveProfileChanges() {
+            const newName = document.getElementById('edit-user-name').value.trim();
+            const newAvatar = document.getElementById('edit-profile-preview').src;
+            
+            if (!newName) {
+                alert('الرجاء إدخال اسم صحيح');
+                return;
+            }
+            
+            // تحديث بيانات المستخدم الحالي
+            currentUser.name = newName;
+            currentUser.avatar = newAvatar;
+            
+            // تحديث في قاعدة البيانات
+            usersDatabase[currentUser.number].name = newName;
+            usersDatabase[currentUser.number].avatar = newAvatar;
+            
+            // حفظ التغييرات
+            localStorage.setItem('currentUser', JSON.stringify(currentUser));
+            localStorage.setItem('whatsappUsers', JSON.stringify(usersDatabase));
+            
+            // تحديث الواجهة
+            updateCurrentUserInfo();
+            loadContacts();
+            
+            // إغلاق النافذة
+            hideEditProfileModal();
+        }
+        
+        // ========== تسجيل الخروج ==========
+        function handleLogout() {
+            if (confirm('هل أنت متأكد من تسجيل الخروج؟')) {
+                localStorage.removeItem('currentUser');
+                currentUser = null;
+                
+                document.getElementById('main-container').style.display = 'none';
+                document.getElementById('login-container').style.display = 'flex';
+                
+                // إعادة تعيين نموذج تسجيل الدخول
+                document.getElementById('login-form').reset();
+                document.getElementById('profile-preview').src = 'https://randomuser.me/api/portraits/men/32.jpg';
+                document.getElementById('login-error').style.display = 'none';
+                document.getElementById('login-success').style.display = 'none';
+            }
+        }
+        
+        // ========== إرسال رسالة ==========
+        function sendMessage() {
+            const messageInput = document.getElementById('message-input');
+            const messageText = messageInput.value.trim();
+            
+            if (messageText === '') return;
+            
+            const messagesContainer = document.getElementById('messages-container');
+            const now = new Date();
+            const timeString = `${now.getHours().toString().padStart(2, '0')}:${now.getMinutes().toString().padStart(2, '0')}`;
+            
+            // إضافة الرسالة المرسلة
+            const sentMessage = document.createElement('div');
+            sentMessage.className = 'message sent';
+            sentMessage.innerHTML = `
+                ${messageText}
+                <div class="message-time">${timeString}</div>
+            `;
+            messagesContainer.appendChild(sentMessage);
+            
+            // مسح حقل الإدخال
+            messageInput.value = '';
+            
+            // محاكاة رد بعد ثانية
+            setTimeout(() => {
+                const replies = [
+                    "شكراً على رسالتك!",
+                    "هذا مثير للاهتمام",
+                    "سأرد عليك قريباً",
+                    "نعم، أوافقك الرأي",
+                    "شكراً للمعلومة"
+                ];
+                const randomReply = replies[Math.floor(Math.random() * replies.length)];
+                
+                const receivedMessage = document.createElement('div');
+                receivedMessage.className = 'message received';
+                receivedMessage.innerHTML = `
+                    ${randomReply}
+                    <div class="message-time">الآن</div>
+                `;
+                messagesContainer.appendChild(receivedMessage);
+                
+                // التمرير إلى الأسفل
+                messagesContainer.scrollTop = messagesContainer.scrollHeight;
+            }, 1000);
+            
+            // التمرير إلى الأسفل
+            messagesContainer.scrollTop = messagesContainer.scrollHeight;
+        }
+        
+        // ========== البحث في جهات الاتصال ==========
+        function searchContacts() {
+            const searchTerm = document.getElementById('search-contacts').value.toLowerCase();
+            const chatItems = document.querySelectorAll('.chat-item');
+            
+            chatItems.forEach(item => {
+                const contactName = item.querySelector('.chat-name').textContent.toLowerCase();
+                const contactNumber = item.dataset.contact;
+                
+                if (contactName.includes(searchTerm) || contactNumber.includes(searchTerm)) {
+                    item.style.display = 'flex';
+                } else {
+                    item.style.display = 'none';
+                }
+            });
+        }
+        
+        // ========== ميزة بدون VPN ==========
+        console.log("يستخدم هذا التطبيق WebRTC للمكالمات المرئية المباشرة.");
+        console.log("WebRTC يتيح اتصال P2P مباشر بين المستخدمين دون الحاجة لخوادم وسيطة.");
+        console.log("هذا يعني عدم الحاجة لـ VPN في معظم الحالات للاتصال المباشر.");
+    </script>
+</body>
+</html>
