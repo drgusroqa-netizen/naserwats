@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
@@ -1197,4 +1198,1072 @@
             
             <div class="form-group">
                 <label class="form-label" for="contact-number">رقم المستخدم الشخصي</label>
-                <input type="text" id="contact-number" class="
+                <input type="text" id="contact-number" class="form-input" placeholder="أدخل رقم المستخدم الذي تريد إضافته">
+                <div class="form-hint">يجب إدخال الرقم الفريد للمستخدم (مثال: 966501234567)</div>
+                <div id="contact-error" class="error-message" style="display: none;"></div>
+                <div id="contact-success" class="success-message" style="display: none;"></div>
+                
+                <div style="margin-top: 15px;">
+                    <div class="info-label" style="font-size: 14px;">المستخدمون المسجلون:</div>
+                    <div id="available-users-list" style="margin-top: 10px; max-height: 150px; overflow-y: auto;">
+                        <!-- سيتم ملء قائمة المستخدمين ديناميكياً -->
+                    </div>
+                </div>
+            </div>
+            
+            <div class="modal-buttons">
+                <button type="button" class="modal-btn secondary" id="cancel-add-contact">إلغاء</button>
+                <button type="button" class="modal-btn primary" id="send-friend-request">إرسال طلب صداقة</button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- نافذة تعديل الملف الشخصي -->
+    <div class="modal-overlay" id="edit-profile-modal">
+        <div class="modal-box">
+            <h2 class="modal-title">تعديل الملف الشخصي</h2>
+            
+            <div class="form-group">
+                <label class="form-label" for="edit-user-name">الاسم الكامل</label>
+                <input type="text" id="edit-user-name" class="form-input" placeholder="أدخل اسمك الكامل">
+            </div>
+            
+            <div class="form-group">
+                <label class="form-label">صورة البروفايل</label>
+                <div class="profile-pic-option">
+                    <img id="edit-profile-preview" src="" alt="صورة البروفايل" class="profile-preview">
+                    <div style="flex: 1;">
+                        <button type="button" class="profile-upload-btn" id="edit-upload-profile-btn">
+                            <i class="fas fa-upload"></i> تغيير الصورة
+                        </button>
+                        <input type="file" id="edit-profile-picture" accept="image/*" style="display: none;">
+                    </div>
+                </div>
+            </div>
+            
+            <div class="modal-buttons">
+                <button type="button" class="modal-btn secondary" id="cancel-edit-profile">إلغاء</button>
+                <button type="button" class="modal-btn primary" id="save-profile-changes">حفظ التغييرات</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ========== إصلاحات رئيسية ==========
+        // 1. نظام تخزين موحد عبر جميع التبويبات
+        // 2. دعم كامل للهواتف
+        // 3. إصلاح مشكلة البحث عن المستخدمين
+
+        // ========== تخزين البيانات ==========
+        // استخدام localStorage مع حدث تخزين للتحديث بين التبويبات
+        let usersDatabase = {};
+        let friendRequests = {};
+        let contacts = {};
+        let messages = {};
+        
+        // بيانات المستخدم الحالي
+        let currentUser = null;
+        let activeChat = null;
+        
+        // ========== تهيئة التطبيق ==========
+        document.addEventListener('DOMContentLoaded', function() {
+            // تحميل البيانات من التخزين المحلي
+            loadAllData();
+            
+            // التحقق إذا كان هناك مستخدم مسجل مسبقاً
+            const savedUser = localStorage.getItem('currentUser');
+            if (savedUser) {
+                try {
+                    currentUser = JSON.parse(savedUser);
+                    showMainApp();
+                } catch (e) {
+                    console.error('Error parsing saved user:', e);
+                    localStorage.removeItem('currentUser');
+                }
+            }
+            
+            // إضافة بعض المستخدمين الافتراضيين إذا لم يكن هناك مستخدمين
+            if (Object.keys(usersDatabase).length === 0) {
+                initializeDefaultUsers();
+            }
+            
+            // عرض المستخدمين المسجلين في شاشة التسجيل
+            updateRegisteredUsersList();
+            
+            setupEventListeners();
+            
+            // إضافة مستمع لحدث تخزين localStorage للتحديث بين التبويبات
+            window.addEventListener('storage', function(e) {
+                if (e.key === 'whatsappUsers' || e.key === 'friendRequests' || 
+                    e.key === 'userContacts' || e.key === 'whatsappMessages') {
+                    loadAllData();
+                    if (currentUser) {
+                        updateUI();
+                    }
+                }
+            });
+        });
+        
+        // ========== تحميل جميع البيانات ==========
+        function loadAllData() {
+            try {
+                usersDatabase = JSON.parse(localStorage.getItem('whatsappUsers')) || {};
+                friendRequests = JSON.parse(localStorage.getItem('friendRequests')) || {};
+                contacts = JSON.parse(localStorage.getItem('userContacts')) || {};
+                messages = JSON.parse(localStorage.getItem('whatsappMessages')) || {};
+            } catch (e) {
+                console.error('Error loading data:', e);
+                // إعادة تهيئة البيانات في حالة خطأ
+                usersDatabase = {};
+                friendRequests = {};
+                contacts = {};
+                messages = {};
+            }
+        }
+        
+        // ========== حفظ جميع البيانات ==========
+        function saveAllData() {
+            try {
+                localStorage.setItem('whatsappUsers', JSON.stringify(usersDatabase));
+                localStorage.setItem('friendRequests', JSON.stringify(friendRequests));
+                localStorage.setItem('userContacts', JSON.stringify(contacts));
+                localStorage.setItem('whatsappMessages', JSON.stringify(messages));
+                
+                // إطلاق حدث تخزين للتحديث بين التبويبات
+                window.dispatchEvent(new Event('storage'));
+            } catch (e) {
+                console.error('Error saving data:', e);
+                showNotification('حدث خطأ في حفظ البيانات', 'error');
+            }
+        }
+        
+        // ========== إضافة مستخدمين افتراضيين ==========
+        function initializeDefaultUsers() {
+            const defaultUsers = {
+                '966501234567': {
+                    name: 'أحمد محمد',
+                    avatar: 'https://ui-avatars.com/api/?name=أحمد+محمد&background=128C7E&color=fff&size=128',
+                    joinDate: new Date().toLocaleDateString('ar-SA')
+                },
+                '966502345678': {
+                    name: 'سارة علي',
+                    avatar: 'https://ui-avatars.com/api/?name=سارة+علي&background=075E54&color=fff&size=128',
+                    joinDate: new Date().toLocaleDateString('ar-SA')
+                },
+                '966503456789': {
+                    name: 'محمد خالد',
+                    avatar: 'https://ui-avatars.com/api/?name=محمد+خالد&background=25D366&color=fff&size=128',
+                    joinDate: new Date().toLocaleDateString('ar-SA')
+                },
+                '966504567890': {
+                    name: 'ليلى أحمد',
+                    avatar: 'https://ui-avatars.com/api/?name=ليلى+أحمد&background=34B7F1&color=fff&size=128',
+                    joinDate: new Date().toLocaleDateString('ar-SA')
+                }
+            };
+            
+            usersDatabase = defaultUsers;
+            saveAllData();
+        }
+        
+        // ========== تحديث قائمة المستخدمين المسجلين ==========
+        function updateRegisteredUsersList() {
+            const usersList = document.getElementById('registered-users-list');
+            const allUsersList = document.getElementById('all-users-list');
+            
+            if (Object.keys(usersDatabase).length === 0) {
+                usersList.innerHTML = '<div style="color: #888; padding: 5px;">لا يوجد مستخدمون مسجلون بعد</div>';
+                if (allUsersList) {
+                    allUsersList.innerHTML = '<div style="color: #888; padding: 5px;">لا يوجد مستخدمون مسجلون</div>';
+                }
+                return;
+            }
+            
+            let usersHtml = '';
+            let allUsersHtml = '';
+            
+            Object.keys(usersDatabase).forEach(number => {
+                const user = usersDatabase[number];
+                usersHtml += `
+                    <div style="margin-bottom: 8px; padding: 8px; background: #f5f5f5; border-radius: 8px; display: flex; align-items: center; gap: 10px;">
+                        <img src="${user.avatar}" style="width: 30px; height: 30px; border-radius: 50%;">
+                        <div>
+                            <div style="font-weight: 600; font-size: 12px;">${user.name}</div>
+                            <div style="font-size: 11px; color: #666;">${number}</div>
+                        </div>
+                    </div>
+                `;
+                
+                allUsersHtml += `
+                    <div style="margin-bottom: 8px; padding: 8px; background: #f5f5f5; border-radius: 8px; display: flex; align-items: center; gap: 10px;">
+                        <img src="${user.avatar}" style="width: 30px; height: 30px; border-radius: 50%;">
+                        <div>
+                            <div style="font-weight: 600; font-size: 13px;">${user.name}</div>
+                            <div style="font-size: 12px; color: #666;">${number}</div>
+                        </div>
+                    </div>
+                `;
+            });
+            
+            usersList.innerHTML = usersHtml;
+            if (allUsersList) {
+                allUsersList.innerHTML = allUsersHtml;
+            }
+        }
+        
+        // ========== إعداد مستمعي الأحداث ==========
+        function setupEventListeners() {
+            // تسجيل الدخول
+            document.getElementById('login-form').addEventListener('submit', handleLogin);
+            
+            // رفع صورة البروفايل
+            document.getElementById('upload-profile-btn').addEventListener('click', () => {
+                document.getElementById('profile-picture').click();
+            });
+            
+            document.getElementById('profile-picture').addEventListener('change', handleProfileImageUpload);
+            
+            // زر إضافة جهة اتصال
+            document.getElementById('add-contact-btn').addEventListener('click', showAddContactModal);
+            document.getElementById('cancel-add-contact').addEventListener('click', hideAddContactModal);
+            document.getElementById('send-friend-request').addEventListener('click', sendFriendRequest);
+            
+            // القائمة
+            document.getElementById('menu-btn').addEventListener('click', showInfoSection);
+            document.getElementById('close-info').addEventListener('click', hideInfoSection);
+            
+            // تعديل الملف الشخصي
+            document.getElementById('edit-profile-btn').addEventListener('click', showEditProfileModal);
+            document.getElementById('cancel-edit-profile').addEventListener('click', hideEditProfileModal);
+            document.getElementById('save-profile-changes').addEventListener('click', saveProfileChanges);
+            document.getElementById('edit-upload-profile-btn').addEventListener('click', () => {
+                document.getElementById('edit-profile-picture').click();
+            });
+            document.getElementById('edit-profile-picture').addEventListener('change', handleEditProfileImageUpload);
+            
+            // تسجيل الخروج
+            document.getElementById('logout-btn').addEventListener('click', handleLogout);
+            
+            // إرسال الرسائل
+            document.getElementById('send-button').addEventListener('click', sendMessage);
+            document.getElementById('message-input').addEventListener('keypress', (e) => {
+                if (e.key === 'Enter' && !e.shiftKey) {
+                    e.preventDefault();
+                    sendMessage();
+                }
+            });
+            
+            // البحث في جهات الاتصال
+            document.getElementById('search-contacts').addEventListener('input', searchContacts);
+            
+            // التنقل في الهاتف
+            document.getElementById('back-to-chat-btn').addEventListener('click', function() {
+                document.getElementById('sidebar').classList.remove('active');
+                document.getElementById('chat-area').classList.add('active');
+            });
+            
+            document.getElementById('back-to-contacts-btn').addEventListener('click', function() {
+                document.getElementById('chat-area').classList.remove('active');
+                document.getElementById('sidebar').classList.add('active');
+            });
+            
+            // إغلاق النوافذ المنبثقة بالنقر خارجها
+            document.querySelectorAll('.modal-overlay').forEach(modal => {
+                modal.addEventListener('click', function(e) {
+                    if (e.target === this) {
+                        this.classList.remove('active');
+                    }
+                });
+            });
+            
+            // إضافة خاصية اللمس للعناصر
+            document.querySelectorAll('.chat-item, .edit-btn, .modal-btn, .send-button, .add-contact-btn').forEach(el => {
+                el.addEventListener('touchstart', function() {
+                    this.style.opacity = '0.7';
+                });
+                
+                el.addEventListener('touchend', function() {
+                    this.style.opacity = '1';
+                });
+            });
+        }
+        
+        // ========== إظهار إشعار ==========
+        function showNotification(message, type = 'info') {
+            const notification = document.getElementById('notification');
+            notification.textContent = message;
+            notification.className = `notification ${type}`;
+            notification.style.display = 'flex';
+            
+            setTimeout(() => {
+                notification.style.display = 'none';
+            }, 3000);
+        }
+        
+        // ========== معالجة تسجيل الدخول ==========
+        function handleLogin(e) {
+            e.preventDefault();
+            
+            const name = document.getElementById('user-name').value.trim();
+            const number = document.getElementById('user-number').value.trim();
+            const avatar = document.getElementById('profile-preview').src;
+            
+            const errorElement = document.getElementById('login-error');
+            const successElement = document.getElementById('login-success');
+            
+            // التحقق من صحة الرقم
+            if (!number || number.length < 5) {
+                errorElement.textContent = 'الرجاء إدخال رقم صحيح (5 خانات على الأقل)';
+                errorElement.style.display = 'block';
+                successElement.style.display = 'none';
+                return;
+            }
+            
+            // تنظيف الرقم (إزالة المسافات والرموز)
+            const cleanNumber = number.replace(/\s+/g, '').replace(/[^\d]/g, '');
+            
+            // التحقق إذا كان الرقم مسجلاً مسبقاً
+            if (usersDatabase[cleanNumber]) {
+                // تسجيل الدخول كمستخدم موجود
+                currentUser = {
+                    name: usersDatabase[cleanNumber].name,
+                    number: cleanNumber,
+                    avatar: usersDatabase[cleanNumber].avatar
+                };
+                
+                localStorage.setItem('currentUser', JSON.stringify(currentUser));
+                
+                successElement.textContent = `مرحباً بعودتك ${currentUser.name}!`;
+                successElement.style.display = 'block';
+                errorElement.style.display = 'none';
+                
+                setTimeout(() => {
+                    showMainApp();
+                }, 1000);
+                
+            } else {
+                // تسجيل مستخدم جديد
+                if (!name || name.length < 2) {
+                    errorElement.textContent = 'الرجاء إدخال اسم صحيح (حرفين على الأقل)';
+                    errorElement.style.display = 'block';
+                    successElement.style.display = 'none';
+                    return;
+                }
+                
+                // تسجيل المستخدم الجديد
+                usersDatabase[cleanNumber] = {
+                    name: name,
+                    avatar: avatar,
+                    joinDate: new Date().toLocaleDateString('ar-SA')
+                };
+                
+                // تهيئة جهات الاتصال للمستخدم الجديد
+                if (!contacts[cleanNumber]) {
+                    contacts[cleanNumber] = [];
+                }
+                
+                // تهيئة طلبات الصداقة للمستخدم الجديد
+                if (!friendRequests[cleanNumber]) {
+                    friendRequests[cleanNumber] = [];
+                }
+                
+                // تسجيل دخول المستخدم الحالي
+                currentUser = {
+                    name: name,
+                    number: cleanNumber,
+                    avatar: avatar
+                };
+                
+                // حفظ جميع البيانات
+                saveAllData();
+                localStorage.setItem('currentUser', JSON.stringify(currentUser));
+                
+                // إظهار رسالة النجاح
+                successElement.textContent = 'تم تسجيل حسابك بنجاح!';
+                successElement.style.display = 'block';
+                errorElement.style.display = 'none';
+                
+                // تحديث قائمة المستخدمين
+                updateRegisteredUsersList();
+                
+                setTimeout(() => {
+                    showMainApp();
+                }, 1500);
+            }
+        }
+        
+        // ========== إظهار التطبيق الرئيسي ==========
+        function showMainApp() {
+            document.getElementById('login-container').style.display = 'none';
+            document.getElementById('main-container').style.display = 'flex';
+            
+            // تحديث معلومات المستخدم الحالي
+            updateCurrentUserInfo();
+            
+            // تحميل جهات الاتصال
+            loadContacts();
+            
+            // تحميل طلبات الصداقة
+            loadFriendRequests();
+            
+            // تحديث واجهة المستخدم
+            updateUI();
+            
+            // إظهار القائمة الجانبية على الهاتف
+            if (window.innerWidth <= 768) {
+                document.getElementById('sidebar').classList.add('active');
+                document.getElementById('chat-area').classList.remove('active');
+            }
+        }
+        
+        // ========== تحديث واجهة المستخدم ==========
+        function updateUI() {
+            if (!currentUser) return;
+            
+            updateCurrentUserInfo();
+            loadContacts();
+            loadFriendRequests();
+            updateRegisteredUsersList();
+        }
+        
+        // ========== تحديث معلومات المستخدم الحالي ==========
+        function updateCurrentUserInfo() {
+            if (!currentUser) return;
+            
+            document.getElementById('current-user-name').textContent = currentUser.name;
+            document.getElementById('current-user-avatar').src = currentUser.avatar;
+            
+            document.getElementById('profile-name-large').textContent = currentUser.name;
+            document.getElementById('profile-number-large').textContent = `رقمك: ${currentUser.number}`;
+            document.getElementById('profile-avatar-large').src = currentUser.avatar;
+            
+            // تحديث تاريخ الانضمام
+            const joinDate = usersDatabase[currentUser.number]?.joinDate || 'اليوم';
+            document.getElementById('join-date').textContent = joinDate;
+        }
+        
+        // ========== تحميل جهات الاتصال ==========
+        function loadContacts() {
+            const chatsList = document.getElementById('chats-list');
+            if (!chatsList) return;
+            
+            chatsList.innerHTML = '';
+            
+            if (!currentUser || !contacts[currentUser.number] || contacts[currentUser.number].length === 0) {
+                chatsList.innerHTML = `
+                    <div style="text-align: center; padding: 40px 20px; color: #666;">
+                        <i class="fas fa-users" style="font-size: 40px; margin-bottom: 15px; opacity: 0.3;"></i>
+                        <p>لا توجد محادثات بعد</p>
+                        <p style="font-size: 14px; margin-top: 10px;">اضغط على زر + لإضافة جهات اتصال</p>
+                    </div>
+                `;
+                document.getElementById('contacts-count').textContent = '0';
+                return;
+            }
+            
+            // إضافة جهات الاتصال إلى القائمة
+            contacts[currentUser.number].forEach(contactNumber => {
+                const user = usersDatabase[contactNumber];
+                if (user) {
+                    const chatItem = document.createElement('div');
+                    chatItem.className = 'chat-item';
+                    chatItem.dataset.contact = contactNumber;
+                    
+                    // الحصول على آخر رسالة
+                    const chatKey = [currentUser.number, contactNumber].sort().join('_');
+                    const chatMessages = messages[chatKey] || [];
+                    const lastMessage = chatMessages.length > 0 ? chatMessages[chatMessages.length - 1] : null;
+                    
+                    chatItem.innerHTML = `
+                        <img src="${user.avatar}" alt="صورة ${user.name}" class="chat-avatar" onerror="this.src='https://ui-avatars.com/api/?name=${encodeURIComponent(user.name)}&background=25D366&color=fff&size=128'">
+                        <div class="chat-info">
+                            <div class="chat-header">
+                                <div class="chat-name">${user.name}</div>
+                                <div class="chat-time">${lastMessage ? formatTime(lastMessage.timestamp) : ''}</div>
+                            </div>
+                            <div class="chat-last-message">
+                                ${lastMessage ? 
+                                    `<i class="fas fa-${lastMessage.sender === currentUser.number ? 'check' : 'user'}"></i>
+                                     ${lastMessage.text.substring(0, 30)}${lastMessage.text.length > 30 ? '...' : ''}` 
+                                    : `<i class="fas fa-user-check" style="color: var(--primary-color);"></i> متصل عبر رقم: ${contactNumber.substring(0, 10)}...`}
+                            </div>
+                        </div>
+                    `;
+                    
+                    chatItem.addEventListener('click', () => openChat(contactNumber, user.name, user.avatar));
+                    chatsList.appendChild(chatItem);
+                }
+            });
+            
+            // تحديث عدد جهات الاتصال
+            document.getElementById('contacts-count').textContent = contacts[currentUser.number].length;
+        }
+        
+        // ========== تنسيق الوقت ==========
+        function formatTime(timestamp) {
+            const date = new Date(timestamp);
+            const now = new Date();
+            const diffMs = now - date;
+            const diffMins = Math.floor(diffMs / 60000);
+            
+            if (diffMins < 1) return 'الآن';
+            if (diffMins < 60) return `قبل ${diffMins} دقيقة`;
+            if (diffMins < 1440) return `قبل ${Math.floor(diffMins / 60)} ساعة`;
+            
+            return date.toLocaleDateString('ar-SA', { 
+                month: 'short', 
+                day: 'numeric',
+                hour: '2-digit',
+                minute: '2-digit'
+            });
+        }
+        
+        // ========== فتح دردشة مع جهة اتصال ==========
+        function openChat(contactNumber, contactName, contactAvatar) {
+            activeChat = contactNumber;
+            
+            // تحديث رأس المحادثة
+            document.getElementById('active-contact-name').textContent = contactName;
+            document.getElementById('active-contact-avatar').src = contactAvatar;
+            document.getElementById('active-contact-status').textContent = 'متصل الآن';
+            
+            // تمكين حقل الإدخال
+            document.getElementById('message-input').disabled = false;
+            document.getElementById('send-button').disabled = false;
+            document.getElementById('message-input').placeholder = 'اكتب رسالة...';
+            
+            // تحميل الرسائل
+            loadMessages(contactNumber);
+            
+            // إظهار منطقة الدردشة على الهاتف
+            if (window.innerWidth <= 768) {
+                document.getElementById('sidebar').classList.remove('active');
+                document.getElementById('chat-area').classList.add('active');
+            }
+            
+            // تحديث القائمة النشطة
+            document.querySelectorAll('.chat-item').forEach(item => {
+                item.classList.remove('active');
+                if (item.dataset.contact === contactNumber) {
+                    item.classList.add('active');
+                }
+            });
+        }
+        
+        // ========== تحميل الرسائل ==========
+        function loadMessages(contactNumber) {
+            const messagesContainer = document.getElementById('messages-container');
+            messagesContainer.innerHTML = '';
+            
+            // الحصول على مفتاح المحادثة
+            const chatKey = [currentUser.number, contactNumber].sort().join('_');
+            const chatMessages = messages[chatKey] || [];
+            
+            if (chatMessages.length === 0) {
+                // إظهار رسالة ترحيبية
+                const welcomeMessage = document.createElement('div');
+                welcomeMessage.className = 'message received';
+                welcomeMessage.innerHTML = `
+                    مرحباً! أنا ${usersDatabase[contactNumber]?.name || contactNumber}
+                    <div class="message-time">الآن</div>
+                `;
+                messagesContainer.appendChild(welcomeMessage);
+            } else {
+                // عرض جميع الرسائل
+                chatMessages.forEach(msg => {
+                    const messageDiv = document.createElement('div');
+                    messageDiv.className = `message ${msg.sender === currentUser.number ? 'sent' : 'received'}`;
+                    messageDiv.innerHTML = `
+                        ${msg.text}
+                        <div class="message-time">${formatTime(msg.timestamp)}</div>
+                    `;
+                    messagesContainer.appendChild(messageDiv);
+                });
+            }
+            
+            // التمرير إلى الأسفل
+            setTimeout(() => {
+                messagesContainer.scrollTop = messagesContainer.scrollHeight;
+            }, 100);
+        }
+        
+        // ========== معالجة رفع صورة البروفايل ==========
+        function handleProfileImageUpload(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+            
+            if (!file.type.match('image.*')) {
+                showNotification('الرجاء اختيار ملف صورة فقط', 'error');
+                return;
+            }
+            
+            if (file.size > 2 * 1024 * 1024) {
+                showNotification('حجم الصورة يجب أن يكون أقل من 2MB', 'error');
+                return;
+            }
+            
+            const reader = new FileReader();
+            reader.onload = function(event) {
+                document.getElementById('profile-preview').src = event.target.result;
+            };
+            reader.readAsDataURL(file);
+        }
+        
+        function handleEditProfileImageUpload(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+            
+            if (!file.type.match('image.*')) {
+                showNotification('الرجاء اختيار ملف صورة فقط', 'error');
+                return;
+            }
+            
+            if (file.size > 2 * 1024 * 1024) {
+                showNotification('حجم الصورة يجب أن يكون أقل من 2MB', 'error');
+                return;
+            }
+            
+            const reader = new FileReader();
+            reader.onload = function(event) {
+                document.getElementById('edit-profile-preview').src = event.target.result;
+            };
+            reader.readAsDataURL(file);
+        }
+        
+        // ========== نافذة إضافة جهة اتصال ==========
+        function showAddContactModal() {
+            const modal = document.getElementById('add-contact-modal');
+            modal.classList.add('active');
+            
+            // مسح الرسائل السابقة
+            document.getElementById('contact-error').style.display = 'none';
+            document.getElementById('contact-success').style.display = 'none';
+            document.getElementById('contact-number').value = '';
+            
+            // تحديث قائمة المستخدمين المتاحين
+            updateAvailableUsersList();
+        }
+        
+        function updateAvailableUsersList() {
+            const availableUsersList = document.getElementById('available-users-list');
+            if (!availableUsersList) return;
+            
+            let usersHtml = '';
+            const currentContacts = contacts[currentUser.number] || [];
+            
+            Object.keys(usersDatabase).forEach(number => {
+                // تخطي المستخدم الحالي والمستخدمين المضافين بالفعل
+                if (number === currentUser.number || currentContacts.includes(number)) {
+                    return;
+                }
+                
+                const user = usersDatabase[number];
+                usersHtml += `
+                    <div style="margin-bottom: 8px; padding: 10px; background: #f5f5f5; border-radius: 8px; display: flex; align-items: center; gap: 10px; cursor: pointer;" 
+                         onclick="document.getElementById('contact-number').value = '${number}';">
+                        <img src="${user.avatar}" style="width: 30px; height: 30px; border-radius: 50%;" onerror="this.src='https://ui-avatars.com/api/?name=${encodeURIComponent(user.name)}&background=25D366&color=fff&size=128'">
+                        <div>
+                            <div style="font-weight: 600; font-size: 13px;">${user.name}</div>
+                            <div style="font-size: 12px; color: #666;">${number}</div>
+                        </div>
+                    </div>
+                `;
+            });
+            
+            if (usersHtml === '') {
+                usersHtml = '<div style="text-align: center; padding: 20px; color: #666;">لا يوجد مستخدمون متاحون للإضافة</div>';
+            }
+            
+            availableUsersList.innerHTML = usersHtml;
+        }
+        
+        function hideAddContactModal() {
+            document.getElementById('add-contact-modal').classList.remove('active');
+        }
+        
+        function sendFriendRequest() {
+            const contactNumber = document.getElementById('contact-number').value.trim();
+            const errorElement = document.getElementById('contact-error');
+            const successElement = document.getElementById('contact-success');
+            
+            // تنظيف الرقم
+            const cleanNumber = contactNumber.replace(/\s+/g, '').replace(/[^\d]/g, '');
+            
+            // التحقق من صحة الرقم
+            if (!cleanNumber || cleanNumber.length < 5) {
+                errorElement.textContent = 'الرجاء إدخال رقم صحيح';
+                errorElement.style.display = 'block';
+                successElement.style.display = 'none';
+                return;
+            }
+            
+            // التحقق إذا كان الرقم للمستخدم نفسه
+            if (cleanNumber === currentUser.number) {
+                errorElement.textContent = 'لا يمكنك إضافة نفسك كجهة اتصال';
+                errorElement.style.display = 'block';
+                successElement.style.display = 'none';
+                return;
+            }
+            
+            // التحقق إذا كان الرقم مسجلاً في النظام
+            if (!usersDatabase[cleanNumber]) {
+                errorElement.textContent = 'رقم المستخدم غير موجود في النظام';
+                errorElement.style.display = 'block';
+                successElement.style.display = 'none';
+                return;
+            }
+            
+            // التحقق إذا كان المستخدم مضافاً بالفعل
+            const currentContacts = contacts[currentUser.number] || [];
+            if (currentContacts.includes(cleanNumber)) {
+                errorElement.textContent = 'المستخدم مضاف بالفعل إلى جهات اتصالك';
+                errorElement.style.display = 'block';
+                successElement.style.display = 'none';
+                return;
+            }
+            
+            // إرسال طلب صداقة
+            if (!friendRequests[cleanNumber]) {
+                friendRequests[cleanNumber] = [];
+            }
+            
+            // التحقق إذا تم إرسال طلب مسبقاً
+            const existingRequest = friendRequests[cleanNumber].find(req => req.from === currentUser.number);
+            if (existingRequest) {
+                errorElement.textContent = 'تم إرسال طلب صداقة مسبقاً لهذا المستخدم';
+                errorElement.style.display = 'block';
+                successElement.style.display = 'none';
+                return;
+            }
+            
+            // إضافة طلب الصداقة
+            friendRequests[cleanNumber].push({
+                from: currentUser.number,
+                fromName: currentUser.name,
+                timestamp: new Date().toISOString()
+            });
+            
+            // حفظ البيانات
+            saveAllData();
+            
+            // إظهار رسالة النجاح
+            errorElement.style.display = 'none';
+            successElement.textContent = `تم إرسال طلب صداقة إلى ${usersDatabase[cleanNumber].name}`;
+            successElement.style.display = 'block';
+            
+            // إخفاء النافذة بعد 2 ثانية
+            setTimeout(() => {
+                hideAddContactModal();
+                loadFriendRequests();
+                updateAvailableUsersList();
+            }, 2000);
+        }
+        
+        // ========== قسم المعلومات ==========
+        function showInfoSection() {
+            document.getElementById('info-section').classList.add('active');
+            loadFriendRequests();
+            updateRegisteredUsersList();
+        }
+        
+        function hideInfoSection() {
+            document.getElementById('info-section').classList.remove('active');
+        }
+        
+        // ========== تحميل طلبات الصداقة ==========
+        function loadFriendRequests() {
+            const requestsList = document.getElementById('friend-requests-list');
+            if (!requestsList) return;
+            
+            requestsList.innerHTML = '';
+            
+            if (!currentUser || !friendRequests[currentUser.number] || friendRequests[currentUser.number].length === 0) {
+                requestsList.innerHTML = '<div style="text-align: center; padding: 20px; color: #666;">لا توجد طلبات صداقة جديدة</div>';
+                document.getElementById('requests-count').textContent = '0';
+                return;
+            }
+            
+            // تحديث عدد الطلبات
+            document.getElementById('requests-count').textContent = friendRequests[currentUser.number].length;
+            
+            // إضافة طلبات الصداقة إلى القائمة
+            friendRequests[currentUser.number].forEach((request, index) => {
+                const user = usersDatabase[request.from];
+                if (user) {
+                    const requestItem = document.createElement('div');
+                    requestItem.className = 'friend-request-item';
+                    
+                    requestItem.innerHTML = `
+                        <img src="${user.avatar}" alt="صورة ${user.name}" class="chat-avatar" onerror="this.src='https://ui-avatars.com/api/?name=${encodeURIComponent(user.name)}&background=25D366&color=fff&size=128'">
+                        <div class="friend-request-info">
+                            <div class="friend-request-name">${user.name}</div>
+                            <div class="friend-request-number">رقم: ${request.from}</div>
+                        </div>
+                        <div class="friend-request-actions">
+                            <button class="accept-request" data-index="${index}">
+                                <i class="fas fa-check"></i>
+                            </button>
+                            <button class="reject-request" data-index="${index}">
+                                <i class="fas fa-times"></i>
+                            </button>
+                        </div>
+                    `;
+                    
+                    requestsList.appendChild(requestItem);
+                }
+            });
+            
+            // إضافة مستمعي الأحداث لأزرار القبول والرفض
+            document.querySelectorAll('.accept-request').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    const index = parseInt(this.dataset.index);
+                    acceptFriendRequest(index);
+                });
+            });
+            
+            document.querySelectorAll('.reject-request').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    const index = parseInt(this.dataset.index);
+                    rejectFriendRequest(index);
+                });
+            });
+        }
+        
+        // ========== قبول طلب صداقة ==========
+        function acceptFriendRequest(index) {
+            const request = friendRequests[currentUser.number][index];
+            
+            // إضافة إلى جهات الاتصال
+            if (!contacts[currentUser.number]) {
+                contacts[currentUser.number] = [];
+            }
+            if (!contacts[currentUser.number].includes(request.from)) {
+                contacts[currentUser.number].push(request.from);
+            }
+            
+            // إضافة العكس أيضاً
+            if (!contacts[request.from]) {
+                contacts[request.from] = [];
+            }
+            if (!contacts[request.from].includes(currentUser.number)) {
+                contacts[request.from].push(currentUser.number);
+            }
+            
+            // إزالة طلب الصداقة
+            friendRequests[currentUser.number].splice(index, 1);
+            
+            // حفظ التغييرات
+            saveAllData();
+            
+            // تحديث الواجهة
+            loadFriendRequests();
+            loadContacts();
+            
+            showNotification(`تمت إضافة ${usersDatabase[request.from]?.name || request.from} إلى جهات الاتصال`, 'success');
+        }
+        
+        // ========== رفض طلب صداقة ==========
+        function rejectFriendRequest(index) {
+            // إزالة طلب الصداقة
+            friendRequests[currentUser.number].splice(index, 1);
+            
+            // حفظ التغييرات
+            saveAllData();
+            
+            // تحديث الواجهة
+            loadFriendRequests();
+            
+            showNotification('تم رفض طلب الصداقة', 'info');
+        }
+        
+        // ========== نافذة تعديل الملف الشخصي ==========
+        function showEditProfileModal() {
+            const modal = document.getElementById('edit-profile-modal');
+            modal.classList.add('active');
+            
+            document.getElementById('edit-user-name').value = currentUser.name;
+            document.getElementById('edit-profile-preview').src = currentUser.avatar;
+        }
+        
+        function hideEditProfileModal() {
+            document.getElementById('edit-profile-modal').classList.remove('active');
+        }
+        
+        function saveProfileChanges() {
+            const newName = document.getElementById('edit-user-name').value.trim();
+            const newAvatar = document.getElementById('edit-profile-preview').src;
+            
+            if (!newName || newName.length < 2) {
+                showNotification('الرجاء إدخال اسم صحيح (حرفين على الأقل)', 'error');
+                return;
+            }
+            
+            // تحديث بيانات المستخدم الحالي
+            currentUser.name = newName;
+            currentUser.avatar = newAvatar;
+            
+            // تحديث في قاعدة البيانات
+            usersDatabase[currentUser.number].name = newName;
+            usersDatabase[currentUser.number].avatar = newAvatar;
+            
+            // حفظ التغييرات
+            saveAllData();
+            localStorage.setItem('currentUser', JSON.stringify(currentUser));
+            
+            // تحديث الواجهة
+            updateCurrentUserInfo();
+            loadContacts();
+            
+            // إغلاق النافذة
+            hideEditProfileModal();
+            
+            showNotification('تم تحديث الملف الشخصي بنجاح', 'success');
+        }
+        
+        // ========== تسجيل الخروج ==========
+        function handleLogout() {
+            if (confirm('هل أنت متأكد من تسجيل الخروج؟')) {
+                localStorage.removeItem('currentUser');
+                currentUser = null;
+                activeChat = null;
+                
+                document.getElementById('main-container').style.display = 'none';
+                document.getElementById('login-container').style.display = 'flex';
+                
+                // إعادة تعيين نموذج تسجيل الدخول
+                document.getElementById('login-form').reset();
+                document.getElementById('profile-preview').src = 'https://ui-avatars.com/api/?name=مستخدم&background=25D366&color=fff&size=128';
+                document.getElementById('login-error').style.display = 'none';
+                document.getElementById('login-success').style.display = 'none';
+                
+                // تحديث قائمة المستخدمين
+                updateRegisteredUsersList();
+            }
+        }
+        
+        // ========== إرسال رسالة ==========
+        function sendMessage() {
+            if (!activeChat) {
+                showNotification('الرجاء اختيار محادثة أولاً', 'error');
+                return;
+            }
+            
+            const messageInput = document.getElementById('message-input');
+            const messageText = messageInput.value.trim();
+            
+            if (messageText === '') return;
+            
+            // إنشاء مفتاح المحادثة
+            const chatKey = [currentUser.number, activeChat].sort().join('_');
+            
+            // تهيئة الرسائل إذا لم تكن موجودة
+            if (!messages[chatKey]) {
+                messages[chatKey] = [];
+            }
+            
+            // إضافة الرسالة
+            const newMessage = {
+                sender: currentUser.number,
+                text: messageText,
+                timestamp: new Date().toISOString()
+            };
+            
+            messages[chatKey].push(newMessage);
+            
+            // حفظ الرسائل
+            saveAllData();
+            
+            // إضافة الرسالة إلى الواجهة
+            const messagesContainer = document.getElementById('messages-container');
+            const messageDiv = document.createElement('div');
+            messageDiv.className = 'message sent';
+            messageDiv.innerHTML = `
+                ${messageText}
+                <div class="message-time">الآن</div>
+            `;
+            messagesContainer.appendChild(messageDiv);
+            
+            // مسح حقل الإدخال
+            messageInput.value = '';
+            
+            // محاكاة رد بعد ثانية
+            setTimeout(() => {
+                const replies = [
+                    "شكراً على رسالتك!",
+                    "هذا مثير للاهتمام",
+                    "سأرد عليك قريباً",
+                    "نعم، أوافقك الرأي",
+                    "شكراً للمعلومة"
+                ];
+                const randomReply = replies[Math.floor(Math.random() * replies.length)];
+                
+                const receivedMessage = {
+                    sender: activeChat,
+                    text: randomReply,
+                    timestamp: new Date().toISOString()
+                };
+                
+                messages[chatKey].push(receivedMessage);
+                saveAllData();
+                
+                const receivedDiv = document.createElement('div');
+                receivedDiv.className = 'message received';
+                receivedDiv.innerHTML = `
+                    ${randomReply}
+                    <div class="message-time">الآن</div>
+                `;
+                messagesContainer.appendChild(receivedDiv);
+                
+                // التمرير إلى الأسفل
+                messagesContainer.scrollTop = messagesContainer.scrollHeight;
+                
+                // تحديث قائمة الدردشات
+                loadContacts();
+            }, 1000);
+            
+            // التمرير إلى الأسفل
+            messagesContainer.scrollTop = messagesContainer.scrollHeight;
+            
+            // تحديث قائمة الدردشات
+            loadContacts();
+        }
+        
+        // ========== البحث في جهات الاتصال ==========
+        function searchContacts() {
+            const searchTerm = document.getElementById('search-contacts').value.toLowerCase();
+            const chatItems = document.querySelectorAll('.chat-item');
+            
+            chatItems.forEach(item => {
+                const contactName = item.querySelector('.chat-name').textContent.toLowerCase();
+                const contactNumber = item.dataset.contact;
+                
+                if (contactName.includes(searchTerm) || contactNumber.includes(searchTerm)) {
+                    item.style.display = 'flex';
+                } else {
+                    item.style.display = 'none';
+                }
+            });
+        }
+        
+        // ========== دعم الهاتف ==========
+        // منع التكبير بالدبل تاب
+        let lastTouchEnd = 0;
+        document.addEventListener('touchend', function(event) {
+            const now = (new Date()).getTime();
+            if (now - lastTouchEnd <= 300) {
+                event.preventDefault();
+            }
+            lastTouchEnd = now;
+        }, false);
+        
+        // إصلاح ارتفاع لوحة المفاتيح على الهاتف
+        window.addEventListener('resize', function() {
+            if (document.activeElement.tagName === 'INPUT' || document.activeElement.tagName === 'TEXTAREA') {
+                window.setTimeout(function() {
+                    document.activeElement.scrollIntoViewIfNeeded();
+                }, 0);
+            }
+        });
+    </script>
+</body>
+</html>
